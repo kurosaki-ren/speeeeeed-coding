@@ -10,8 +10,8 @@
 |---|---|---|---|---|---|
 | TypeScript / JavaScript（`package.json`, `tsconfig.json`） | 型・シンボル定義と呼び出し元検索 | `prettier --write <path>` ＋ `eslint --fix <path>`（または `biome check --write <path>`） | `tsc --noEmit`（型検査のみ、出力生成省略） | `vitest run <file> -t <name> --bail 1` / `jest <file> -t <name> --bail` / `node --test <file>` | 静的・構文・規約検査 ＋ `tsc --noEmit` ＋ 全量テスト ＋ 必要時全体ビルド |
 | Python（`pyproject.toml`, `requirements*.txt`） | 関数・クラス定義とインポート参照の検索 | `ruff format <path>` ＋ `ruff check --fix <path>` | `ruff check <path>` ＋ 静的型チェッカ（`pyright` / `mypy`） | `pytest <file> -k <expr> -x --ff` | `ruff check` ＋ 静的型検査 ＋ `pytest` 全量 |
-| Go（`go.mod`） | `go doc <pkg.Sym>` ＋ 定義・参照検索 | `gofmt -w <path>`（または `goimports -w <path>`）／ `go fix ./...` | `go vet ./...`（バイナリ出力なしの型・静的検査） | `go test -failfast -run <Regex> ./<pkg>` | `gofmt -l .` で未整形出力ゼロを確認 ＋ `go vet ./...` ＋ `go test ./...` ＋ 必要時 `go build ./...` |
-| Rust（`Cargo.toml`） | クレート・トレイト・構造体定義の参照検索 | `cargo fmt` ＋ `cargo clippy --fix --allow-dirty` | `cargo check --all-targets`（コード生成を省いた型・借用検査） | `cargo test -p <pkg> <filter> -- --nocapture` | `cargo fmt --check` ＋ `cargo clippy --all-targets -- -D warnings` ＋ `cargo test --workspace` |
+| Go（`go.mod`） | `go doc <pkg.Sym>` ＋ 定義・参照検索 | `gofmt -w <path>`（または `goimports -w <path>`）／ `go fix ./...` | `go vet ./...`（バイナリ出力なしの型・静的検査） | `go test -failfast -run <Regex> ./<pkg>` | `gofmt -l <changed_files>`（要件・CI指定時は `gofmt -l .`）＋ `go vet ./...` ＋ `go test ./...`（必要時 `go build ./...`） |
+| Rust（`Cargo.toml`） | クレート・トレイト・構造体定義の参照検索 | `cargo fmt` ＋ `cargo clippy --fix --allow-dirty` | `cargo check --all-targets`（コード生成を省いた型・借用検査） | `cargo test -p <pkg> <filter> -- --nocapture` | `cargo test --workspace`（要件・CI指定時のみ `cargo clippy --all-targets` や変更ファイルへの `rustfmt --check <files>` を追加） |
 | Java / Kotlin（`pom.xml`, `build.gradle*`） | クラス・インターフェース参照検索 | 既存フォーマッタ（`spotlessApply` / `ktlintFormat` 等） | テスト実行を省く増分コンパイル（`mvn test-compile -T 1C` / `gradle compileTestJava` 等、対応時はデーモン維持） | 単一テスト指定（`mvn test -Dtest=Class#method` / `gradle test --tests Class.method --fail-fast`） | 整形・静的検査 ＋ 全量 `mvn test` / `gradle check` |
 | C# / .NET（`*.sln`, `*.csproj`） | 名前空間・型・インターフェース参照検索 | `dotnet format --include <path>`（対象絞り込み時） | `dotnet build --no-restore`（再復元を省く増分ビルド） | `dotnet test --no-build --filter FullyQualifiedName~<Name>` | `dotnet format --verify-no-changes` ＋ `dotnet build` ＋ `dotnet test --no-build` |
 | Dart / Flutter（`pubspec.yaml`） | クラス・ウィジェット・状態定義の参照検索 | `dart format <path>` ＋ `dart fix --apply` | `dart analyze` / `flutter analyze` | `dart test <file> --plain-name <name>` / `flutter test <file> --plain-name <name>` | `dart format --output=none --set-exit-if-changed .` ＋ `analyze` ＋ 全量 `test` |
@@ -24,3 +24,4 @@
 ## 運用上の注意
 
 リポジトリに上表の各段階（L1〜L5）に対応する独自のタスクランナーやスクリプト定義（Makefile・package scripts・ワークスペース設定等）がある場合はその段階に限りそちらを優先し（全量定義しかないスクリプトでL4の絞り込み実行を置き換えない）、原因を切り分けずにキャッシュ削除やフル再構築へ戻さない。
+L5の追加リント・整形検査はタスク要件やCIで求められた場合のみ実行し、整形確認は原則として変更ファイルのみを対象にして未変更行の既存差分で再試行ループに入らないようにする（また、遅い全量テストを編集着手前に実行しない）。
