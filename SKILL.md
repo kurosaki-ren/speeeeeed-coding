@@ -8,8 +8,9 @@ description: "Wall-clock speed first principles and deterministic IF-then rules 
 Prioritize **wall-clock time and minimal rework** over token savings. Delegate search, formatting, syntax/type checks, and exit-code gates to deterministic CLIs instead of LLM generation.
 
 ## Mode Selection (Pick One at Start)
-- **IF** spec is open / prototyping -> **Exploratory PDCA**: build minimal working slice + 10s smoke check -> keep, fix, or discard fast.
-- **IF** spec is fixed / merging to codebase -> **Stabilization**: scope impact tightly and pass L5 mechanical gates before review.
+- **Default**: **Stabilization** (for existing codebases and standard tasks). Switch to **Exploratory PDCA** only when explicitly asked to prototype, spike, or experiment with an open spec.
+- **IF** Exploratory PDCA -> build minimal working slice + 10s smoke check -> keep, fix, or discard fast.
+- **IF** Stabilization -> scope impact tightly and pass L5 mechanical gates before review.
 
 ## Execution Rules (L0 -> L5, Apply Top-Down)
 
@@ -56,5 +57,4 @@ Stop the current approach immediately on ANY threshold: **(1) same error 3x cons
 Drop raw logs, keep only 5 items (`confirmed constraints / changed paths / tried hypotheses / rejected approaches / next distinct probe`), and switch probe/strategy.
 
 ## Reference Loading (Only When Triggered, Parallel with L1 Search)
-- **IF** checking metrics, bottleneck diagnosis, breaker details, or 400-line review cap -> [Measurement, Circuit Breakers & Gate Criteria](references/measurement-and-gates.md)
-- **IF** adapting to phase, language type, agent parallelism, or 10s scale boundary -> [Environment-Specific Speed Tactics](references/environment-tactics.md)
+- **IF** diagnosing bottlenecks/metrics, checking the 400-line review cap, or adapting to non-standard runtimes/language types -> [Diagnostics & Environment Tactics](references/diagnostics-and-tactics.md)

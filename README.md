@@ -4,32 +4,54 @@
 
 ## What It Does
 
-- **Wall-clock bottleneck focus**: Measure elapsed share per stage (`L0`–`L5`), fix only the slowest layer, and stop retry loops early with a 4-pattern circuit breaker.
-- **Two execution modes**: Switch cleanly between **Exploratory PDCA** (minimal slice + parallel spikes + 10s smoke check) and **Stabilization** (scoped impact + deterministic pre-merge gates).
-- **Zero lock-in, universal rules**: Agent-agnostic and language-agnostic markdown instructions with no external code-graph or language-runtime dependency.
+- **Wall-clock bottleneck focus**: Fix only the slowest stage (`L0`–`L5`), default to **Stabilization** on existing codebases, and stop retry loops early with a 4-pattern circuit breaker.
+- **Two execution modes**: **Stabilization** (default: scoped impact + single-pass L5 mechanical gates) and **Exploratory PDCA** (explicit prototyping: minimal slice + parallel spikes + 10s smoke check).
+- **Zero external lock-in**: Dependency-free markdown rules — no external code graph or language-specific runtime required.
 
 ## Installation
 
-Works with any Agent Skills compatible tool or by passing `SKILL.md` directly as system/task instructions:
+Install directly via `skills` CLI, `git clone`, or pass `SKILL.md` as system/task instructions:
+
+```bash
+npx skills add kurosaki-ren/speeeeeed-coding
+```
+
+Or clone manually into your agent skills directory:
 
 ```bash
 git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/speeeeeed-coding
 ```
 
-## Usage
+## Usage & Turn-1 `rg` Tip
 
-1. Measure your current bottleneck stage using [references/measurement-and-gates.md](references/measurement-and-gates.md) and break any >10s verification step into fast scoped slices.
-2. Point your coding agent at `SKILL.md` so it follows `L0`–`L5` rules and loads `references/` in parallel only when triggered.
-3. For fast `L1` investigation, `SKILL.md` prioritizes **`rg` (ripgrep)** with explicit search paths (e.g. `rg -n "<pattern>" .` to prevent non-TTY stdin hangs) and falls back automatically to `git grep` or OS search. No external code-graph setup is required, though installing `rg` improves search speed across repositories of any size.
+1. Point your coding agent at `SKILL.md`. It follows the `L0`–`L5` `IF -> Action` rules and loads `references/diagnostics-and-tactics.md` only when diagnosing bottlenecks or adapting to non-standard runtimes.
+2. **`rg` (ripgrep) recommendation**: For `L1` search, `SKILL.md` prioritizes `rg` (falling back automatically to `git grep` or OS search). Installing `rg` measurably speeds up codebase navigation (see below).
+3. **Preventing Turn-1 `rg` hangs in non-TTY shells**: Some agents batch `read_file(SKILL.md)` with an initial search command in Turn 1 before reading `SKILL.md`. If your environment runs commands in a non-TTY subshell (such as Windows agent runners), add this one line to your global `AGENTS.md` or `CLAUDE.md` so even Turn-1 `rg` calls never block on stdin:
+
+   ```text
+   Always pass an explicit path to rg (e.g. rg -n "<pattern>" .).
+   ```
+
+## Benchmark Snapshot
+
+Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session multi-file refactor adding `AliasConfig.Has`, `gh alias exists`, and changing `AliasConfig.Delete` signature, graded by an external test/CLI evaluator; Gemini 4 Flash, `N=1` per arm):
+
+| Setup | Verifier | Wall-Clock | Turns | Tool Calls | File Reads | Output Tokens |
+|---|---|---:|---:|---:|---:|---:|
+| No Skill | PASS | 293s | 30 | 67 | 23 | 22,902 |
+| `karpathy-guidelines` (`multica-ai/andrej-karpathy-skills`) | PASS | 270s (-7.8%) | 33 | 53 | 19 | 15,589 |
+| **`speeeeeed-coding`** | **PASS** | **175s (-40.3%)** | **23** | **51** | **16** | 19,632 |
+
+- **Speed vs. caution tradeoff**: `karpathy-guidelines` explicitly trades speed for caution (`-7.8%` wall-clock vs. No Skill, `-31.9%` fewer output tokens), whereas `speeeeeed-coding` cuts serial round-trips (`33 -> 23` turns) and finishes **35.2% faster than `karpathy-guidelines`** (`175s` vs `270s`).
+- **`rg` vs. `git grep` fallback** (same `cli/cli` task, `N=1`): `178s` (`23` turns, `10` `rg` calls) vs `216s` (`28` turns, `17` `git grep` calls) — **-17.6% wall-clock** when `rg` is available.
 
 ## Structure
 
 | File | Purpose | When Read |
 |---|---|---|
-| `SKILL.md` | Mode switch, deterministic `L0`–`L5` rules, circuit breaker, ref triggers | On every skill invocation |
-| `references/measurement-and-gates.md` | Metrics, single-bottleneck diagnosis, breaker thresholds, 400-line review cap | On baseline setup, stalls, or pre-review checks |
-| `references/environment-tactics.md` | Tactics by phase, language type, agent capability, and 10s repo scale | On phase switches or environment/scale adaptation |
-| `README.md` | Human setup and overview | Setup only (not read by agents during tasks) |
+| `SKILL.md` | Default Stabilization mode, `L0`–`L5` deterministic rules, circuit breaker, ref trigger | Every skill invocation |
+| `references/diagnostics-and-tactics.md` | Metrics, single-bottleneck diagnosis, 400-line review cap, non-standard fallbacks | When diagnosing stalls or non-standard setups |
+| `README.md` | Human setup, Turn-1 `rg` tip, and benchmark overview | Setup only (not read during tasks) |
 
 ## License
 
