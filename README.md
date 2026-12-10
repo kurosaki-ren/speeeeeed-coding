@@ -36,7 +36,7 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
 
 ## Benchmark Snapshot
 
-Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session multi-file refactor adding `AliasConfig.Has`, `gh alias exists`, and changing `AliasConfig.Delete` signature, graded by an external test/CLI evaluator; Gemini 4 Flash, `N=1` per arm):
+Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session multi-file refactor adding `AliasConfig.Has`, `gh alias exists`, and changing `AliasConfig.Delete` signature, graded by an external test/CLI evaluator; Gemini-4-hydrogen, `N=1` per arm):
 
 | Setup | Verifier | Wall-Clock | Turns | Tool Calls | File Reads | Output Tokens |
 |---|---|---:|---:|---:|---:|---:|

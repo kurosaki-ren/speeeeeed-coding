@@ -36,7 +36,7 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
 
 ## 実測ベンチマーク
 
-`cli/cli`（Go `1,133` ファイル / `331` パッケージ）に対し、`AliasConfig.Has` 追加・`gh alias exists` 新設・`AliasConfig.Delete` シグネチャ変更を 1 セッションで行い、外部評価スクリプトと実ビルド・単体テストで採点した結果です（Gemini 4 Flash、各条件 `N=1`）。
+`cli/cli`（Go `1,133` ファイル / `331` パッケージ）に対し、`AliasConfig.Has` 追加・`gh alias exists` 新設・`AliasConfig.Delete` シグネチャ変更を 1 セッションで行い、外部評価スクリプトと実ビルド・単体テストで採点した結果です（Gemini-4-hydrogen、各条件 `N=1`）。
 
 | 条件 | 判定 | 壁時計時間 | ターン数 | ツール呼出 | ファイル読込 | 出力トークン |
 |---|---|---:|---:|---:|---:|---:|
