@@ -5,56 +5,56 @@ description: "Wall-clock speed first principles and deterministic IF-then rules 
 
 # speeeeeed-coding
 
-トークン節約より**壁時計時間と手戻りの最短化**を優先する。検索・整形・構文/型検査・終了コード判定はLLMで手書きせず既存CLIへ委譲する。
+Prioritize **wall-clock time and minimal rework** over token savings. Delegate search, formatting, syntax/type checks, and exit-code gates to deterministic CLIs instead of LLM generation.
 
-## モード選択（着手時に1つ）
-- **IF** 仕様未確定・試作 → **探索・PDCA期**: 最小実装＋10秒確認で「残す・直す・捨てる」を即決。
-- **IF** 仕様確定・既存統合 → **安定・統合期**: 影響範囲を絞り、統合前に機械ゲート（L5）を通す。
+## Mode Selection (Pick One at Start)
+- **IF** spec is open / prototyping -> **Exploratory PDCA**: build minimal working slice + 10s smoke check -> keep, fix, or discard fast.
+- **IF** spec is fixed / merging to codebase -> **Stabilization**: scope impact tightly and pass L5 mechanical gates before review.
 
-## 実行ルール（L0→L5、上から順に適用）
+## Execution Rules (L0 -> L5, Apply Top-Down)
 
-### L0: 前提固定
-- **IF** 探索・PDCA期 → 「検証スコープ・10秒確認法・捨て条件」の3点だけ固定し即着手。
-- **IF** 安定・統合期 → 設計分岐・破壊的変更・完了条件の曖昧性だけ先に確認し、低リスク細部は仮定を明示して進行。
-- **禁止**: 低リスク細部の確認待ち / 直列の複数案熟考 / 制約・変更箇所・エラー行の欠落。
+### L0: Lock Scope & Context
+- **IF** Exploratory PDCA -> lock only 3 items (`verification scope`, `10s smoke check`, `discard criteria`) and start coding.
+- **IF** Stabilization -> clarify only design branches, breaking changes, and done criteria; state assumptions for low-risk details and proceed.
+- **NEVER**: stall on low-risk details, compare multiple plans serially before acting, or drop constraints/changed paths/error lines.
 
-### L1: コード調査
-1. **探索順（固定）**: `rg` → `git grep` → OS標準検索。
-   - **MUST（`rg` 実行時）**: 非TTYの stdin 待ちハング防止のため検索パス（`.` 等）を必ず明示（例: `rg -n "<pattern>" .`）。
-   - **IF** `rg` 未導入 → 確認待ちで止めず次点へ即フォールバックし、初回導入時またはタスク後に `rg`（ripgrep）導入を推奨。
-2. **読込ルール**:
-   - **IF** 200行未満かつ対象自明 → 過剰な検索を挟まずそのまま読む。
-   - **IF** 200行以上または広域 → 検索で候補と行範囲を絞ってから必要行だけ読む。
-   - **IF** 独立した読取・検索が複数 → 同一ターン内で並列一括実行。
-   - **IF** 並列環境＋独立領域の広域調査 → 並列サブエージェントで結論と箇所だけ回収。
-- **禁止**: 実コード未読の推測編集 / 全文検索での型・参照網羅（L3〜L5へ委譲）。
+### L1: Code Investigation
+1. **Fixed Search Priority**: `rg` -> `git grep` -> OS native search.
+   - **MUST (`rg`)**: ALWAYS pass an explicit search path (e.g. `rg -n "<pattern>" .`) to avoid non-TTY stdin hangs.
+   - **IF** `rg` missing -> fall back immediately without blocking; recommend installing `rg` (ripgrep) during setup or after the task.
+2. **Read Rules**:
+   - **IF** file <200 lines and target is obvious -> read directly without search overhead.
+   - **IF** >=200 lines or cross-repo -> search first, then read only needed line ranges.
+   - **IF** multiple independent searches/reads -> batch in one parallel turn.
+   - **IF** parallel subagents available and areas independent -> dispatch in parallel; collect locations and conclusions only.
+- **NEVER**: edit unread code by guessing, or use text search to prove exhaustive type/reference safety (delegate to L3-L5).
 
-### L2: 実装
-- **IF** 局所変更 → 最小差分編集、または既存フォーマッタ・自動修正CLIを優先。
-- **IF** 探索・PDCA期の設計分岐＋別領域/ブランチ分離可 → 並列スパイクを回し、10秒確認を先着通過した1案だけ採用。
-- **IF** 共有境界・暗黙前提を跨ぐ → 単一セッションで直列実装（横断変更は互換追加→段階移行→旧削除）。
-- **禁止**: 共有箇所への並列編集 / 自動化可能な整形・一括置換の手書き / 原因特定の思考省略。
+### L2: Implementation
+- **IF** local change -> apply minimal diff or run formatter/autofix CLI.
+- **IF** Exploratory PDCA branch and areas are isolated -> run parallel spikes; keep first slice passing the 10s check and discard others.
+- **IF** shared interfaces or implicit contracts -> implement serially in one session (`compat add -> migrate -> remove old` for cross-cutting edits).
+- **NEVER**: run parallel edits on shared boundaries, hand-write automated formatting/bulk renames, or skip root-cause analysis.
 
-### L3: 実行準備・ビルド
-- 既存の増分コマンドとキャッシュを維持して実行。
-- **IF** 軽量な静的/構文/型検査をビルドから分離可 → 反復中は軽量検査のみ回し、全体ビルドはL5へ寄せる。
-- **禁止**: 原因切り分けなしのキャッシュ削除・フル再構築。
+### L3: Build & Prep
+- Keep existing incremental commands and warm caches.
+- **IF** syntax/type/lint checks decouple from full build -> run lightweight checks during iteration; defer full builds to L5.
+- **NEVER**: wipe caches or run clean rebuilds without isolating the cause.
 
-### L4: テスト・観測
-- **IF** 全量テストが約10秒以内 → L4でも全量テストを毎回実行。
-- **IF** 全量テストが10秒超 → 変更影響範囲＋単体/契約テストのみ実行（探索期は10秒最小スモーク1本を固定）。
-- **IF** 不安定テスト → 決定論化するか、追跡記録＋期限付きで隔離。
-- **禁止**: 反復ごとの遅い全量テスト待ち / 記録なしの除外・スキップ。
+### L4: Test & Observation
+- **IF** full test suite takes <=10s -> run full suite even in L4 to avoid blind spots.
+- **IF** full suite takes >10s -> run only affected unit/contract tests (or one fixed 10s smoke test in PDCA).
+- **IF** test is flaky -> make it deterministic or quarantine with tracking record and expiry.
+- **NEVER**: wait on slow full/E2E suites per edit, or skip/delete failing tests without tracking.
 
-### L5: 統合・機械ゲート
-- **IF** 探索・PDCA期 → 10秒確認で「残す・直す・捨てる」を即決。
-- **IF** 安定・統合期 → 要件・CI指定の機械ゲート（検査・テスト・必要時ビルド）を終了コードで確認し、変更意図・影響・検証結果を添えて統合。
-- **禁止**: 要件外の重いリント追加 / リポ全体整形検査（変更ファイルのみ対象）/ 通過済みゲートの重複再実行 / 巨大差分。
+### L5: Integration & Mechanical Gates
+- **IF** Exploratory PDCA -> decide keep/fix/discard from the 10s smoke check.
+- **IF** Stabilization -> verify required/CI gates via exit codes once (format check on changed files only), then merge with intent, impact, and check summary.
+- **NEVER**: add unrequested heavy linters, format-check untouched files, repeat identical passing gates, or submit giant mixed diffs.
 
-## 強制打ち切り（サーキットブレーカー）
-次のいずれかで即打ち切り: **①同一エラー3回連続 ②同一無変化結果4回連続 ③2案の交互修正3往復（6手） ④エラー悪化2回連続**。
-生ログを積まず「`確定制約 / 変更箇所 / 試した仮説 / 却下方針 / 次の別観測手段`」の5項目だけ短く要約し、別手段へ切り替えて再開する。
+## Circuit Breaker (Stop Loops Early)
+Stop the current approach immediately on ANY threshold: **(1) same error 3x consecutive, (2) identical no-change result 4x consecutive, (3) 2-way oscillation 3 round-trips (6 moves), (4) error regression 2x consecutive**.
+Drop raw logs, keep only 5 items (`confirmed constraints / changed paths / tried hypotheses / rejected approaches / next distinct probe`), and switch probe/strategy.
 
-## リファレンス読込（必要時のみ、L1探索と同一ターン並列）
-- **IF** 指標・最遅層診断・打ち切り詳細・レビュー上限（400行）確認 → [計測・打ち切り・検証ゲート基準](references/measurement-and-gates.md)
-- **IF** フェーズ・言語形態・並列性・10秒境界の戦術切替 → [環境条件別の高速化戦術](references/environment-tactics.md)
+## Reference Loading (Only When Triggered, Parallel with L1 Search)
+- **IF** checking metrics, bottleneck diagnosis, breaker details, or 400-line review cap -> [Measurement, Circuit Breakers & Gate Criteria](references/measurement-and-gates.md)
+- **IF** adapting to phase, language type, agent parallelism, or 10s scale boundary -> [Environment-Specific Speed Tactics](references/environment-tactics.md)

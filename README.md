@@ -1,40 +1,36 @@
 # speeeeeed-coding
 
-`speeeeeed-coding` は、トークン節約より壁時計時間（確認できる動作・検証済み完了までの実時間）と手戻りの最短化を優先し、決定論ツール委譲を備えた運用原則集です。
-AIコーディングを活用する開発者と実行エージェントの双方が、現在のボトルネック層を計測で特定して手戻りと待ち時間を減らすことができます。
+`speeeeeed-coding` is a deterministic, wall-clock-first operational skill for AI coding workflows. It prioritizes end-to-end lead time and minimal rework over token reduction by pairing universal `IF -> Action` rules across six execution stages (`L0`–`L5`) with deterministic CLI delegation.
 
-## 何ができるか
+## What It Does
 
-- 計測による最遅層の特定：コード生成の速さだけでなく工程全体の待ち時間と手戻りを測り、効果の高い工程から手当てします。
-- 2モード切替と決定論的委譲：探索・PDCA期（最小の動く実装・別領域での複数案並列試作・10秒スモーク確認）と安定・統合期を分け、整形・検索・判定を既存ツールへ逃がします。
-- 言語・環境非依存の普遍原則：AI製品・OS・言語に依存しないコア原則と、開発フェーズ・言語形態・規模・エージェント能力に応じた戦術を整理しています。
+- **Wall-clock bottleneck focus**: Measure elapsed share per stage (`L0`–`L5`), fix only the slowest layer, and stop retry loops early with a 4-pattern circuit breaker.
+- **Two execution modes**: Switch cleanly between **Exploratory PDCA** (minimal slice + parallel spikes + 10s smoke check) and **Stabilization** (scoped impact + deterministic pre-merge gates).
+- **Zero lock-in, universal rules**: Agent-agnostic and language-agnostic markdown instructions with no external code-graph or language-runtime dependency.
 
-## 導入方法
+## Installation
 
-Agent Skills 規約（AIエージェントがスキルを読み込む共通仕様）に対応した環境と `git` があれば所定の配置先（`<skills-dir>` は利用環境のスキル読込先ディレクトリ）へ追加するだけで導入でき、規約非対応の環境でも `SKILL.md` を指示文として渡し、必要な際に同配下の `references/` も参照させれば利用できます。
+Works with any Agent Skills compatible tool or by passing `SKILL.md` directly as system/task instructions:
 
 ```bash
 git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/speeeeeed-coding
 ```
 
-## 使用方法
+## Usage
 
-まず開発者は、[計測・打ち切り・検証ゲート基準](references/measurement-and-gates.md)を参考に自身の開発ループで最も遅い工程（最遅層）と待ち時間を把握し、反復待ちが10秒を超える検証から選択実行などで10秒以内で回る高速な単位へ整えます。
-AIエージェントにはタスク実行時に `SKILL.md` を参照させ、前提固定から統合までの6層（L0〜L5）の原則と避けるべき行動に従って動作させつつ、必要な場面でのみ `references/` を読み込ませます。
+1. Measure your current bottleneck stage using [references/measurement-and-gates.md](references/measurement-and-gates.md) and break any >10s verification step into fast scoped slices.
+2. Point your coding agent at `SKILL.md` so it follows `L0`–`L5` rules and loads `references/` in parallel only when triggered.
+3. For fast `L1` investigation, `SKILL.md` prioritizes **`rg` (ripgrep)** with explicit search paths (e.g. `rg -n "<pattern>" .` to prevent non-TTY stdin hangs) and falls back automatically to `git grep` or OS search. No external code-graph setup is required, though installing `rg` improves search speed across repositories of any size.
 
-探索（L1）では高速全文検索として `rg`（ripgrep）を優先利用し、未導入環境では `git grep` や OS 標準検索へ自動フォールバックします（外部のコードグラフ基盤は不要ですが、規模を問わず `rg` を入れておくと探索が速くなります）。
+## Structure
 
-## 仕組み
-
-各ファイルの役割と読み込みタイミングは次のとおりです。
-
-| ファイル | 役割 | 読み込みタイミング |
+| File | Purpose | When Read |
 |---|---|---|
-| `SKILL.md` | 壁時計最優先・2モード・決定論委譲・6層のコア原則と避けるべき行動 | スキル適用時に読み込み |
-| `references/measurement-and-gates.md` | 計測指標・最遅層判定・再試行打ち切り・決定論的ゲート基準 | 導入時の基準確認・遅延診断・停滞発生・統合確認時 |
-| `references/environment-tactics.md` | 開発フェーズ・言語形態・エージェント能力（並列スパイク等）・10秒境界の戦術 | フェーズ切替・構成適合時 |
-| `README.md` | 人間向けの導入手順・全体像の案内 | 導入時（エージェントは通常読まない） |
+| `SKILL.md` | Mode switch, deterministic `L0`–`L5` rules, circuit breaker, ref triggers | On every skill invocation |
+| `references/measurement-and-gates.md` | Metrics, single-bottleneck diagnosis, breaker thresholds, 400-line review cap | On baseline setup, stalls, or pre-review checks |
+| `references/environment-tactics.md` | Tactics by phase, language type, agent capability, and 10s repo scale | On phase switches or environment/scale adaptation |
+| `README.md` | Human setup and overview | Setup only (not read by agents during tasks) |
 
-## ライセンス
+## License
 
-MIT License で公開しています。
+MIT License

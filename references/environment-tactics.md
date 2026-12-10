@@ -1,33 +1,33 @@
-# 環境条件別の高速化戦術
+# Environment-Specific Speed Tactics
 
-複合構成では「エージェント能力は実行基盤単位」「言語形態・規模は対象モジュール単位」で下の `IF -> 優先戦術` を適用する。
+In mixed setups, match **agent tactics per runtime** and **language/scale tactics per target module** using the `IF -> Priority Tactic` rules below.
 
-## 1. 開発フェーズ別
+## 1. Development Phase
 
-| IF（条件） | 優先戦術 | 切替条件 |
+| IF (Phase) | Priority Tactic | Transition Rule |
 |---|---|---|
-| **探索・PDCA期**（仕様・動作未確定） | L0: スコープ・確認法・捨て条件の3点固定 / L1-L2: 最小実装（分岐時は並列スパイク先着1案採用）/ L3-L4: 10秒スモーク固定 / L5: 採否即決 | 「残す」と決めた瞬間に安定・統合期へ移行 |
-| **安定・統合期**（保守・統合段階） | L0: 分岐・完了条件明文化 / L1-L2: 共有境界は直列・互換分割 / L3-L4: 影響選択テスト＋不安定隔離 / L5: ゲート通過後400行以下統合 | 新規実験を別ブランチ・別領域へ切る時は再び探索期へ |
+| **Exploratory PDCA** (open spec/prototyping) | L0: lock scope/check/discard -> L1-L2: minimal slice (or parallel spikes keeping first 10s pass) -> L3-L4: fixed 10s smoke -> L5: keep/discard | Switch to Stabilization once you decide to keep the design |
+| **Stabilization** (merging/maintaining) | L0: explicit branches/done criteria -> L1-L2: serial shared boundaries, compat splits -> L3-L4: scoped tests + flake quarantine -> L5: gates + <=400 line diff | Branch off to Exploratory PDCA when spiking isolated experiments |
 
-## 2. 言語・実行形態別
+## 2. Language & Execution Model
 
-| IF（環境分類） | 優先戦術（L1〜L4） | フォールバック |
+| IF (Language Class) | Priority Tactic (L1-L4) | Fallback |
 |---|---|---|
-| **静的型・コンパイル系** | 定義/参照検索で絞り、境界を保って増分ビルド＋型依存選択テスト | 動的設定・リフレクション箇所は全文検索＋対象モジュール全テスト / 検査不可分時は対象増分ビルド |
-| **動的型・インタプリタ系** | 構文定義・識別子検索で絞り、ロック固定＋軽量構文チェック＋参照ベース選択テスト | 動的読込・設定変更時は関連ディレクトリ全テスト（判定不能なら全量） |
-| **設定駆動・非コード中心** | スキーマ/参照定義から影響範囲を辿り最小差分編集 → L3先頭でスキーマ検証・dry-run → L4小テスト | dry-run 不可時は本番相当ダミー/最小ステージング入力で構造検証し手動確認点を明示 |
+| **Static typed / compiled** | Search defs/refs -> keep interface boundaries -> incremental build + type-scoped tests | Use text search + full module tests for dynamic reflection/config; use module incremental build if checks cannot decouple |
+| **Dynamic / interpreted** | Search syntax defs/identifiers -> pin lockfiles + lightweight syntax check + ref-based test selection | Run full related directory tests on dynamic imports/config edits (full suite if ambiguous) |
+| **Config / declarative** | Trace schema/ref links -> minimal declarative diff -> L3 schema/dry-run first -> small L4 unit/contract check | If no dry-run exists, validate structure with prod-like dummy/minimal staging input and note manual checks |
 
-## 3. エージェント実行能力別
+## 3. Agent Capabilities
 
-| 能力 | IF（利用可能時） | フォールバック（非対応・境界時） |
+| Capability | IF Available | Fallback (Unavailable / Boundary) |
 |---|---|---|
-| **並列サブエージェント** | ①独立領域L1調査 ②干渉しない別領域スパイク（先着1案採用） ③本体と並行したテスト準備、の3場面だけ並列 | 共有境界編集・並列不可環境では単一セッション直列で範囲を絞る |
-| **コンテキスト制御** | 200行超の丸読みを避け「制約・変更箇所・次行動」のみ短メモ化して探索 | 要約/巻戻し不可環境では長文読込を避け節目ごとに結論要約だけ新規セッションへ引継 |
-| **部分読込・局所編集** | 検索で絞った行範囲のみ読込、最小差分パッチや既存フォーマッタで変更 | 差分手段がない場合は対象関数・ブロック単位だけ抜粋出力して限定 |
-| **高速全文検索 (`rg` 等)** | `rg`（未導入時は `git grep`）を優先し、非TTY stdinハング防止のため必ず検索パス（`.` 等）を明示。型/参照の厳密検証はL3〜L5へ委譲 | `rg`・`git grep` とも未導入時はOS標準検索へ即フォールバックし止めない。初回セットアップ時やタスク完了後に `rg`（ripgrep）導入を推奨 |
-| **永続ファイル領域** | 中間状態・確定制約・残課題をスクラッチファイルへ退避し履歴を軽く保つ | 読取専用/揮発環境では応答末尾に現在地・変更箇所・残課題を再掲 |
+| **Parallel subagents** | Parallelize ONLY 3 cases: (1) independent L1 scans, (2) isolated PDCA spikes (keep first 10s pass), (3) smoke/test prep alongside implementation | Stay serial and tightly scoped on shared boundaries or single-session runtimes |
+| **Context control** | Avoid reading >200-line files whole; keep concise notes (`constraints / edits / next action`) | Avoid long reads upfront; carry 5-item summary across fresh sessions at milestones |
+| **Range reads & minimal edits** | Read only searched line spans; apply minimal diffs or existing formatters | Extract only target function/block if line-range or patch tools are unavailable |
+| **Fast text search (`rg`)** | Prefer `rg` (else `git grep`); ALWAYS pass explicit path (`.` etc.) to prevent non-TTY stdin hangs; delegate strict type/ref checks to L3-L5 | If neither `rg` nor `git grep` exists, fall back immediately to OS search without blocking; recommend installing `rg` (ripgrep) at setup or after task |
+| **Persistent scratch** | Offload intermediate state, constraints, and open items to scratch files | Re-state current status, changed paths, and remaining tasks briefly at turn end |
 
-## 4. リポジトリ規模（10秒境界）
+## 4. Repository Scale (10s Boundary)
 
-- **IF** 1回の実行準備＋全量テストが **10秒以内** → L1は簡潔に済ませ、L4でも選択実行せず**全量テストを毎回回す**（長いログだけ出力範囲を絞る）。
-- **IF** 10秒超 → L1は検索絞り込み、L3は増分キャッシュ維持、L4は影響・単体/契約テストのみ回し全量テストは統合前 L5 へ寄せる（依存不明な境界変更時は L5 前全量へ戻す）。
+- **IF** prep + full suite finishes in **<=10s** -> keep L1 brief and **run full suite in L4** every time (filter stdout only when logs are huge).
+- **IF** >10s -> narrow L1 with search, preserve L3 incremental caches, run scoped unit/contract tests in L4, and defer full suite to pre-merge L5 (fall back to full suite when dependency impact is unclear).

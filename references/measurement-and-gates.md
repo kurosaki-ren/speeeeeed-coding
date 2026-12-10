@@ -1,43 +1,43 @@
-# 計測・打ち切り・検証ゲート基準
+# Measurement, Circuit Breakers & Gate Criteria
 
-計測対象は「要件受領から機械ゲート・承認通過まで」とする。閾値はプロジェクト平常値に合わせて初期調整する。
+Measure from requirement receipt to mechanical-gate/approval pass. Tune numeric thresholds to each repo's normal baseline.
 
-## 主指標（全般）と AI 補助指標
+## Primary & AI Auxiliary Metrics
 
-| 区分 | 指標 | 測り方 | 悪化・停滞の判定 |
+| Kind | Metric | How to Measure | Stall / Degradation Signal |
 |---|---|---|---|
-| 主指標 | 総所要時間（リードタイム） | 着手〜検証完了の壁時計時間 | 同規模中央値の 1.5 倍超 |
-| 主指標 | 反復待ち時間 | 変更〜結果確認の1回待ち時間 | 10秒超で集中断、2〜3分超で作業切替 |
-| 主指標 | 手戻り・変更失敗率 | 差し戻し・統合後修正の割合 | 平常時中央値より上昇 |
-| AI補助 | ターン数・並列効率 | 直列往復数（参考: トークン） | 探索読込が編集対象数の 3 倍超 / 熟考往復増（壁時計優先時は並列スパイク増を許容、軽量設定から始め失敗時のみ上位昇格） |
-| AI補助 | 再試行・往復数 | 同一課題の修復往復回数 | 前進なき連続失敗の増加 |
-| AI補助 | コンテキスト破綻 | 上限使用率・失敗ログ長 | 前段制約・却下方針の見落とし、同箇所再読込 |
+| Primary | Total lead time | Wall-clock start to verified completion | >1.5x median of recent similar tasks |
+| Primary | Iteration latency | Edit-to-result feedback wait per cycle | >10s breaks focus; >2-3m triggers context switch |
+| Primary | Rework / failure rate | Share of tasks needing rework after submit | Rises above project median baseline |
+| AI Aux | Critical-path turns | Serial turn count (ref: token spend) | Read files >3x edited files, or slow deliberation; when optimizing wall-clock, prefer fast parallel spikes and start light (escalate model/thinking only on failure) |
+| AI Aux | Retry round-trips | Repair attempts per single issue | Consecutive non-advancing failures |
+| AI Aux | Context health | Context usage % and error-log growth | Dropping constraints, self-contradictions, repeated re-reads |
 
-## 最遅層（ボトルネック）1層診断
+## Single-Bottleneck Diagnosis (L0-L5)
 
-経過時間割合（同率時は差し戻し回数）が最大の**1層だけ**に投資して再計測する。
+Invest ONLY in the single stage with the largest elapsed share (tie-break: highest rework count), then re-measure.
 
-| 層 | 停滞の典型兆候 | 測る値 | 最優先対策 |
+| Stage | Typical Bottleneck Signal | Measure | Highest-Leverage Fix |
 |---|---|---|---|
-| L0 | 着手後の要件変更・確認往復 | 経過割合・仕様手戻り数・往復数 | 設計分岐・完了条件を固定し長文履歴を削る |
-| L1 | 編集前の広域探索と過剰読込 | 経過割合・検索回数・読込比率 | 検索で候補を絞り必要行範囲だけ並列読込 |
-| L2 | 編集失敗・競合解消の多発 | 経過割合・差分失敗率・競合時間 | 変更規模に合う差分形式と直列/並列境界を適用 |
-| L3 | 環境準備・依存解決・再ビルド待ち | 経過割合・準備秒数・キャッシュ失効率 | ロック固定・増分維持・軽量検査の分離 |
-| L4 | 変更毎の10秒超テスト待ち・揺らぎ | 経過割合・検証秒数・不安定テスト数 | 影響選択実行と単体/全量分離・不安定テスト隔離 |
-| L5 | 人間のレビュー待ち・差し戻し | 経過割合・承認待ち時間・差し戻し率 | 機械ゲート後に実質変更400行以下・10ファイル未満で提出 |
+| L0 | Mid-task scope churn or repeated clarifications | Time share, spec rework, Q&A turns | Lock branches + done criteria upfront; prune stale history |
+| L1 | Long pre-edit file sweeps and excess reads | Time share, searches, read/edit ratio | Search first (`rg .`); read only needed line ranges in parallel |
+| L2 | Patch failures or merge conflicts | Time share, patch fail rate, conflict time | Match diff granularity to edit size; keep shared boundaries serial |
+| L3 | Env setup, dependency fetch, full rebuild waits | Time share, prep seconds, cache miss rate | Pin lockfiles, preserve caches, isolate lightweight checks |
+| L4 | >10s test waits or flaky debugging per edit | Time share, test seconds, flake count | Scope unit/contract tests; separate full suite to L5; quarantine flakes |
+| L5 | Review queue stalls or oversized PR rework | Time share, review wait, reject rate | Pass mechanical gates first; keep diff <=400 net lines and <10 files |
 
-## サーキットブレーカー基準と再起動手順
+## Circuit-Breaker Thresholds & Reset Protocol
 
-| パターン | 打ち切り閾値 | 即時アクション |
+| Pattern | Trigger Threshold | Immediate Action |
 |---|---|---|
-| 同一エラー連続 | 同一箇所・種別で **3回連続** | 修復停止 → 原因・制約を2行要約し L0前提または L1/L4実観測へ戻す |
-| 変化なし反復 | 同一結果が **4回連続** | 現仮説を破棄 → 別観測コマンド・診断出力・最小再現へ切替 |
-| 交互往復ループ | 2案の往復が **3往復（6手）** | 局所修正停止 → 設計仕様・境界前提を再確認 |
-| 修復悪化連続 | エラー数・種別増が **2回連続** | 直近の検証済み地点へ戻し、より小さい L2 単位へ分割 |
+| Same error | Same command/location/type **3x consecutive** | Stop patching -> summarize cause in 2 lines -> reset to L0 assumptions or L1/L4 probe |
+| Identical no-op | Same action + same output **4x consecutive** | Discard hypothesis -> run distinct diagnostic command or minimal repro |
+| Ping-pong edits | Two approaches alternating **3 round-trips (6 moves)** | Stop local edits -> re-verify design spec and module boundary |
+| Regression loop | Error count/types rise **2x consecutive** | Roll back to last passing state and split into smaller L2 steps |
 
-**5項目要約テンプレート**: `確定制約` / `変更箇所` / `試した仮説` / `却下方針` / `次の別観測手段`（整理不能な環境ではこの5項目だけ引き継いで新規セッション開始）。
+**5-Item Reset Summary**: `confirmed constraints / changed paths / tried hypotheses / rejected approaches / next distinct probe` (if context cannot be pruned in-session, hand this summary to a fresh session).
 
-## L5 機械ゲート・レビュー提出基準
+## L5 Mechanical Gate & Review Size Cap
 
-- **安定・統合期**: 終了コードで静的検査・影響（必要時全量）テスト・ビルドを通し、LLMの自己評価だけで提出しない。
-- **提出サイズ上限**: 生成物・ロックファイルを除き **実質変更400行以下（推奨200行前後）・10ファイル未満**（バイナリ等は10ファイル未満・1機能単位）。超過時は「互換新設→段階移行→旧廃止」または抽象境界で分割し、変更意図・影響・検証結果を添える。
+- **Stabilization**: validate syntax/type/lint, scoped or full tests, and required build via exit codes; never submit LLM self-assessment alone.
+- **Diff Cap**: keep **<=400 net changed lines (~200 recommended) and <10 files** excluding lockfiles/generated code (for binary assets, <10 files and one logical unit). Split larger changes via `compat add -> phased migrate -> remove old` with intent, impact, and check results attached.
