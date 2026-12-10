@@ -40,11 +40,11 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
 
 | 条件 | 判定 | 壁時計時間 | ターン数 | ツール呼出 | ファイル読込 | 出力トークン |
 |---|---|---:|---:|---:|---:|---:|
-| Skill なし | PASS | 293s | 30 | 67 | 23 | 22,902 |
-| `karpathy-guidelines` (`multica-ai/andrej-karpathy-skills`) | PASS | 270s (-7.8%) | 33 | 53 | 19 | 15,589 |
-| **`speeeeeed-coding`** | **PASS** | **175s (-40.3%)** | **23** | **51** | **16** | 19,632 |
+| Skill なし | PASS | 280s | 38 | 50 | 20 | 19,277 |
+| `karpathy-guidelines` (`multica-ai/andrej-karpathy-skills`) | PASS | 279s (-0.4%) | 32 | 50 | 17 | 18,460 |
+| **`speeeeeed-coding`** | **PASS** | **136s (-51.4%)** | **18** | **34** | **12** | **13,669** |
 
-- **速度と慎重さのトレードオフ**: `karpathy-guidelines` は「速度より慎重さ優先」の設計どおり出力トークンを抑える（Skill なし比 `-31.9%`）一方でターン数は増え（`33` ターン、`270s`）、`speeeeeed-coding` は直列往復を `23` ターンまで減らして **`karpathy-guidelines` 比でも 35.2% 高速（`175s` 対 `270s`）** に完了しています。
+- **速度と慎重さのトレードオフ**: `karpathy-guidelines` は慎重さ重視の設計どおり壁時計短縮は `-0.4%`（出力トークン `-4.2%`）に留まる一方、`speeeeeed-coding` は調査と L5 ゲートの往復をともに圧縮し（`38 -> 18` ターン、`20 -> 12` 読込）、**`karpathy-guidelines` 比でも 51.3% 高速（`136s` 対 `279s`）** に完了しています。
 - **`rg` 対 `git grep` フォールバック**（同一 `cli/cli` タスク、`N=1`）: `rg` 利用時 `178s`（`23` ターン、`rg` 10 回）対 `git grep` フォールバック時 `216s`（`28` ターン、`git grep` 17 回）で、壁時計時間が **-17.6%** 短縮しました。
 - **同条件 4 並列 L5 ゲート最適化検証**（同一 `cli/cli` タスク、`N=1`）: `Auto-Fix-First & Stop-on-Zero` ルールの追加により、同時計測ベースラインの `305s`（`27` ターン、`54` ツール、`21,602` 出力トークン）から **`168s`（`-44.9%`、`19` ターン、`33` ツール、`14,296` 出力トークン）** へ短縮しました。
 

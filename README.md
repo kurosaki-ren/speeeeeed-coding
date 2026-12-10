@@ -40,11 +40,11 @@ Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session mu
 
 | Setup | Verifier | Wall-Clock | Turns | Tool Calls | File Reads | Output Tokens |
 |---|---|---:|---:|---:|---:|---:|
-| No Skill | PASS | 293s | 30 | 67 | 23 | 22,902 |
-| `karpathy-guidelines` (`multica-ai/andrej-karpathy-skills`) | PASS | 270s (-7.8%) | 33 | 53 | 19 | 15,589 |
-| **`speeeeeed-coding`** | **PASS** | **175s (-40.3%)** | **23** | **51** | **16** | 19,632 |
+| No Skill | PASS | 280s | 38 | 50 | 20 | 19,277 |
+| `karpathy-guidelines` (`multica-ai/andrej-karpathy-skills`) | PASS | 279s (-0.4%) | 32 | 50 | 17 | 18,460 |
+| **`speeeeeed-coding`** | **PASS** | **136s (-51.4%)** | **18** | **34** | **12** | **13,669** |
 
-- **Speed vs. caution tradeoff**: `karpathy-guidelines` explicitly trades speed for caution (`-7.8%` wall-clock vs. No Skill, `-31.9%` fewer output tokens), whereas `speeeeeed-coding` cuts serial round-trips (`33 -> 23` turns) and finishes **35.2% faster than `karpathy-guidelines`** (`175s` vs `270s`).
+- **Speed vs. caution tradeoff**: `karpathy-guidelines` explicitly trades speed for caution (`-0.4%` wall-clock and `-4.2%` output tokens vs. No Skill), whereas `speeeeeed-coding` compresses both investigation and L5 gate round-trips (`38 -> 18` turns, `20 -> 12` reads) and finishes **51.3% faster than `karpathy-guidelines`** (`136s` vs `279s`).
 - **`rg` vs. `git grep` fallback** (same `cli/cli` task, `N=1`): `178s` (`23` turns, `10` `rg` calls) vs `216s` (`28` turns, `17` `git grep` calls) — **-17.6% wall-clock** when `rg` is available.
 - **Controlled L5 gate optimization** (simultaneous 4-arm ablation on the same `cli/cli` task, `N=1`): adding `Auto-Fix-First & Stop-on-Zero` cut wall-clock time from `305s` (`27` turns, `54` tools, `21,602` out tokens) to **`168s` (`-44.9%`, `19` turns, `33` tools, `14,296` out tokens)** under identical 4-way load.
 
