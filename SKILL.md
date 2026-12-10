@@ -1,12 +1,12 @@
 ---
 name: speeeeeed-coding
-description: "Wall-clock speed first principles and deterministic tool-delegation playbooks to minimize end-to-end lead time and rework across spec/context, investigation, implementation, build/prep, test/observation, and integration, supporting Exploratory PDCA and Stabilization modes plus 12 major language fast paths. Use when designing AI coding workflows, prototyping fast verifiable slices, diagnosing bottlenecks, breaking retry loops, or running deterministic pre-review gates."
+description: "Wall-clock speed first principles and deterministic tool delegation to minimize end-to-end lead time and rework across spec/context, investigation, implementation, build/prep, test/observation, and integration, supporting Exploratory PDCA and Stabilization modes. Use when designing AI coding workflows, prototyping fast verifiable slices, diagnosing bottlenecks, breaking retry loops, or running deterministic pre-review gates."
 ---
 
 # speeeeeed-coding
 
 このスキルは、タスク着手から確認可能な動作・検証済み完了までの壁時計時間（実所要時間）と手戻りを最短化するため、総トークン節約よりクリティカルパス短縮と決定論ツール委譲を優先する運用原則を定める。
-パッケージ構造は Agent Skills 規約に準拠し、コア原則と指標はOS・AIエージェント・フレームワークに依存しない一方、主要12言語については標準CLIの決定論的ファストパスを別ファイルへ外出しする。
+パッケージ構造は Agent Skills 規約に準拠し、コア原則と指標はOS・AIエージェント・言語・フレームワークに依存しない。
 
 ## 全体原理・2モード切替・共通ループ制御
 
@@ -24,7 +24,7 @@ description: "Wall-clock speed first principles and deterministic tool-delegatio
 
 ### L1: コード調査
 
-調査はファイル構成や定義一覧の粗い把握から検索で候補を絞り、必要な行範囲だけを読む順序を徹底する。探索手段は「事前インデックス型コードグラフ（MCPツール、または既存インデックス・プロジェクト指示で指定されたCLI）→ 高速全文検索（`rg` / `git grep`）→ OS標準検索」の順に自動検出して用い、コードグラフで判明した関係への重複した全文検索を控えて厳密な検証はL3〜L5のコンパイラ・テストへ委ね、互いに独立な読取りツール呼び出しは1ターンへ並列一括化し、複数領域に跨る広域探索は並列可能な環境なら並列サブエージェントで進めて結論と場所だけを残す（単一セッション環境では論点ごとに段階的に絞り込む）。通常タスク中にツール導入の確認待ちで手を止めないが、このスキルの初回セットアップ時（またはL1が最遅層になった初回のみ）は、利用したいコードグラフや高速検索ツール（`codegraph` / `graphify` / `rg` 等）の有無を1回だけ質問してプロジェクト指示へ記録し、未導入・未指定なら事前インデックス型コードグラフとして `codegraph`（`https://github.com/colbymchenry/codegraph`）と `rg` を推奨する。
+調査はファイル構成や定義一覧の粗い把握から検索で候補を絞り、必要な行範囲だけを読む順序を徹底する。探索手段は「高速全文検索（`rg` → `git grep`）→ OS標準検索」の順に利用可能なものを使い（非TTY環境での stdin 待ちハングを防ぐため、`rg` 実行時は必ず検索パス `.` 等を明示する：例 `rg -n "<pattern>" .`）、厳密な型・参照検証はL3〜L5のコンパイラ・テストへ委ね、互いに独立な読取りツール呼び出しは1ターンへ並列一括化し、複数領域に跨る広域探索は並列可能な環境なら並列サブエージェントで進めて結論と場所だけを残す（単一セッション環境では論点ごとに段階的に絞り込む）。通常タスク中にツール導入の確認待ちで手を止めず利用可能な手段へ即座にフォールバックするが、未導入環境では初回セットアップ時やタスク完了後に `rg`（ripgrep）の導入を推奨する。
 避けるべき行動として、全体を一読できる200行未満の小規模ファイルに過剰な検索手順を挟んで遅延させることと、関連箇所の実コードを読まずに推測だけで編集へ進むことは行わない。
 
 ### L2: 実装
@@ -52,5 +52,4 @@ description: "Wall-clock speed first principles and deterministic tool-delegatio
 必要なリファレンスは単独ターンで直列読込せず、必ず同一ターン内でリポジトリ探索（ファイル一覧や対象コード読込）と並列一括で読み込むこと。
 
 - 導入時の基準確認、最遅層の診断、停滞兆候（同一エラー連続〔2回連続で参照し3回連続で打ち切り〕、同一結果反復〔4回連続〕、交互修正〔3往復〕、悪化連続〔2回連続〕）への該当、または探索読込が編集対象ファイル数の3倍超になったときは、[計測・打ち切り・検証ゲート基準](references/measurement-and-gates.md)を読み込む。
-- 開発フェーズを判断・切替するとき（仕様未確定の序盤探索か、残す実装の統合保守か）、言語特性・規模（10秒境界）・12言語外の代替手順、またはエージェントの並列性・編集手段・コードグラフ・永続ファイル領域の有無に合わせて戦術を切り替えるときは、[環境条件別の高速化戦術](references/environment-tactics.md)を読み込む。
-- 主要12言語（TypeScript/JS、Python、Go、Rust、Java/Kotlin、C#/.NET、Dart/Flutter、C/C++、Swift、Ruby、PHP、GDScript/Godot）でL1〜L5を決定論的な標準CLIへ委譲するときは、[主要言語別の決定論的ファストパス](references/language-playbooks.md)を読み込む（タスク指示やリポジトリ設定で実行コマンドが既に明確な場合は省略可）。
+- 開発フェーズを判断・切替するとき（仕様未確定の序盤探索か、残す実装の統合保守か）、言語特性・規模（10秒境界）、またはエージェントの並列性・編集手段・永続ファイル領域の有無に合わせて戦術を切り替えるときは、[環境条件別の高速化戦術](references/environment-tactics.md)を読み込む。
