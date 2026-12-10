@@ -48,7 +48,8 @@ Prioritize **wall-clock time and minimal rework** over token savings. Delegate s
 - **NEVER**: wait on slow full/E2E suites per edit, or skip/delete failing tests without tracking.
 
 ### L5: Integration & Mechanical Gates
-- **Auto-Fix-First & Stop-on-Zero**: Never run check-only formatters first only to burn turns fixing diffs. Chain `format-fix (if available) -> build -> lint/vet -> tests` into **one fail-fast command**; once that single pass exits 0, **stop immediately and report** without re-running individual gates.
+- **Auto-Fix-First & Stop-on-Zero**: Never run check-only formatters first only to burn turns fixing diffs. Chain `format-fix (if available) -> build -> lint/vet -> affected+related tests -> git status --short` into **one fail-fast command**; once that single pass exits 0, **stop immediately and report** without extra verification turns.
+- **Concise Handoff**: Keep the final report to <=6 short lines (changed files + passed gate commands only; no prose narration).
 - **IF** Exploratory PDCA -> decide keep/fix/discard from the 10s smoke check.
 - **IF** Stabilization -> verify required/CI gates via exit codes once (format check on changed files only), then merge with intent, impact, and check summary.
 - **NEVER**: add unrequested heavy linters, format-check untouched files, repeat identical passing gates, or submit giant mixed diffs.

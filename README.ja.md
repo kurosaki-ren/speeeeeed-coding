@@ -33,6 +33,7 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
    ```text
    Always pass an explicit path to rg (e.g. rg -n "<pattern>" .).
    ```
+4. **テスト網羅性についての注意**: `speeeeeed-coding` は壁時計時間と簡潔な出力を優先するため、生成されるテストは要件を満たす最小限のケースに寄りやすくなります。重要ロジックや本番リリース前には、別途エッジケースや網羅性の観点でテストを見直すことを推奨します。
 
 ## 実測ベンチマーク
 

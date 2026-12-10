@@ -33,6 +33,7 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
    ```text
    Always pass an explicit path to rg (e.g. rg -n "<pattern>" .).
    ```
+4. **Test coverage note**: Because `speeeeeed-coding` prioritizes wall-clock speed and compact output, generated unit tests tend to stay minimal around core requirements. For critical logic or pre-release merges, review and expand edge-case test coverage separately.
 
 ## Benchmark Snapshot
 
