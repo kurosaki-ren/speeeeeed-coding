@@ -1,5 +1,7 @@
 # speeeeeed-coding
 
+**English** | [日本語](README.ja.md)
+
 `speeeeeed-coding` is a deterministic, wall-clock-first operational skill for AI coding workflows. It prioritizes end-to-end lead time and minimal rework over token reduction by pairing universal `IF -> Action` rules across six execution stages (`L0`–`L5`) with deterministic CLI delegation.
 
 ## What It Does
@@ -52,6 +54,7 @@ Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session mu
 | `SKILL.md` | Default Stabilization mode, `L0`–`L5` deterministic rules, circuit breaker, ref trigger | Every skill invocation |
 | `references/diagnostics-and-tactics.md` | Metrics, single-bottleneck diagnosis, 400-line review cap, non-standard fallbacks | When diagnosing stalls or non-standard setups |
 | `README.md` | Human setup, Turn-1 `rg` tip, and benchmark overview | Setup only (not read during tasks) |
+| `README.ja.md` | Japanese setup, Turn-1 `rg` tip, and benchmark overview | Setup only (not read during tasks) |
 
 ## License
 
