@@ -57,4 +57,4 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
 
 ## ライセンス
 
-MIT License
+GNU Affero General Public License v3.0 (AGPL-3.0)（詳細は [LICENSE](LICENSE) を参照）

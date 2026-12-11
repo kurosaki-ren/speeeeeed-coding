@@ -57,4 +57,4 @@ Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session mu
 
 ## License
 
-MIT License
+GNU Affero General Public License v3.0 (AGPL-3.0) — see [LICENSE](LICENSE).
