@@ -24,14 +24,14 @@ Prioritize **wall-clock time and minimal rework** over token savings. Delegate s
    - **MUST (`rg`)**: ALWAYS pass an explicit search path (e.g. `rg -n "<pattern>" .`) to avoid non-TTY stdin hangs.
    - **IF** `rg` missing -> fall back immediately without blocking; recommend installing `rg` (ripgrep) during setup or after the task.
 2. **Read Rules**:
-   - **IF** file <200 lines and target is obvious -> read directly without search overhead.
+   - **IF** file path is already known AND <200 lines -> read directly without search overhead.
    - **IF** >=200 lines or cross-repo -> search first, then read only needed line ranges.
    - **IF** multiple independent searches/reads -> batch in one parallel turn.
    - **IF** parallel subagents available and areas independent -> dispatch in parallel; collect locations and conclusions only.
 - **NEVER**: edit unread code by guessing, or use text search to prove exhaustive type/reference safety (delegate to L3-L5).
 
 ### L2: Implementation
-- **IF** local change -> apply minimal diff or run formatter/autofix CLI.
+- **IF** local change -> run autofix/codemod CLI if applicable; else apply minimal diff.
 - **IF** Exploratory PDCA branch and areas are isolated -> run parallel spikes; keep first slice passing the 10s check and discard others.
 - **IF** shared interfaces or implicit contracts -> implement serially in one session (`compat add -> migrate -> remove old` for cross-cutting edits).
 - **NEVER**: run parallel edits on shared boundaries, hand-write automated formatting/bulk renames, or skip root-cause analysis.
@@ -48,10 +48,10 @@ Prioritize **wall-clock time and minimal rework** over token savings. Delegate s
 - **NEVER**: wait on slow full/E2E suites per edit, or skip/delete failing tests without tracking.
 
 ### L5: Integration & Mechanical Gates
-- **Auto-Fix-First & Stop-on-Zero**: Never run check-only formatters first only to burn turns fixing diffs. Chain `format-fix (if available) -> build -> lint/vet -> affected+related tests -> git status --short` into **one fail-fast command**; once that single pass exits 0, **stop immediately and report** without extra verification turns.
-- **Concise Handoff**: Keep the final report to <=6 short lines (changed files + passed gate commands only; no prose narration).
+- **Auto-Fix-First & Stop-on-Zero**: Never run check-only formatters first only to burn turns fixing diffs. Chain `format-fix (if available, changed files only) -> build -> lint/vet -> affected+related tests -> git status --short` into **one fail-fast command**; once that single pass exits 0, **stop immediately and report** without extra verification turns.
+- **Concise Handoff**: Keep the agent's final response to <=6 short lines (changed files + passed gate commands only; no prose narration).
 - **IF** Exploratory PDCA -> decide keep/fix/discard from the 10s smoke check.
-- **IF** Stabilization -> verify required/CI gates via exit codes once (format check on changed files only), then merge with intent, impact, and check summary.
+- **IF** Stabilization -> pass required/CI gates via the single chained pass above; include brief intent and impact only in PR/commit descriptions.
 - **NEVER**: add unrequested heavy linters, format-check untouched files, repeat identical passing gates, or submit giant mixed diffs.
 
 ## Circuit Breaker (Stop Loops Early)
@@ -59,4 +59,4 @@ Stop the current approach immediately on ANY threshold: **(1) same error 3x cons
 Drop raw logs, keep only 5 items (`confirmed constraints / changed paths / tried hypotheses / rejected approaches / next distinct probe`), and switch probe/strategy.
 
 ## Reference Loading (Only When Triggered, Parallel with L1 Search)
-- **IF** diagnosing bottlenecks/metrics, checking the 400-line review cap, or adapting to non-standard runtimes/language types -> [Diagnostics & Environment Tactics](references/diagnostics-and-tactics.md)
+- **IF** read files >3x edited files, same error 2x consecutive, diff >400 net lines or >=10 files, or adapting to non-standard runtimes/language types -> [Diagnostics & Environment Tactics](references/diagnostics-and-tactics.md)

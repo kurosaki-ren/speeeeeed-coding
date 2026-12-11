@@ -2,7 +2,7 @@
 
 [English](README.md) | **日本語**
 
-`speeeeeed-coding` は、トークン削減よりも**壁時計時間（着手から検証済み完了までの実所要時間）と手戻りの最短化**を優先する、決定論的な AI コーディング用スキルです。全 6 段階（`L0`〜`L5`）の普遍的な `IF -> 行動` ルールと既存 CLI への委譲を組み合わせることで、待機時間と手戻りを減らします。
+`speeeeeed-coding` は、トークン削減よりも**壁時計時間（着手から検証済み完了までの実所要時間）と手戻りの最短化**を優先する、決定論的な AI コーディング用スキルです。全 6 段階（`L0` 前提固定 / `L1` 調査 / `L2` 実装 / `L3` ビルド / `L4` テスト / `L5` 統合）の普遍的な `IF -> 行動` ルールと既存 CLI への委譲を組み合わせることで、待機時間と手戻りを減らします。
 
 ## できること
 
@@ -26,7 +26,7 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
 
 ## 使い方と 1 ターン目の `rg` ハング対策
 
-1. エージェントに `SKILL.md` を読み込ませます。`L0`〜`L5` の `IF -> 行動` ルールに従って動作し、ボトルネック診断や非標準環境への適応が必要な場面のみ [references/diagnostics-and-tactics.md](references/diagnostics-and-tactics.md) を参照します。
+1. エージェントに `SKILL.md` を読み込ませます。エージェントは `L0`〜`L5` の `IF -> 行動` ルールに従って動作し、ボトルネック診断や非標準環境への適応が必要な場面のみ [references/diagnostics-and-tactics.md](references/diagnostics-and-tactics.md) を参照します。
 2. **`rg`（ripgrep）の導入推奨**: `L1` のコード調査では `rg` を最優先し、未導入時は自動で `git grep` や OS 標準検索へフォールバックします。規模を問わず `rg` を入れておくと探索が大きく速くなります（下記の計測結果参照）。
 3. **非 TTY 環境での 1 ターン目 `rg` ハング防止ティップス**: 一部のエージェントは 1 ターン目で `read_file(SKILL.md)` と初回の検索コマンドを並列実行するため、`SKILL.md` を読み終える前に `rg` が走ることがあります。Windows のエージェントランナー等、非 TTY サブシェルで動作する環境では、グローバルの `AGENTS.md` または `CLAUDE.md` に次の 1 行を入れておくと、初回ターンから `rg` が stdin 待ちで止まる事故を防げます。
 
@@ -37,17 +37,14 @@ git clone https://github.com/kurosaki-ren/speeeeeed-coding.git <skills-dir>/spee
 
 ## 実測ベンチマーク
 
-`cli/cli`（Go `1,133` ファイル / `331` パッケージ）に対し、`AliasConfig.Has` 追加・`gh alias exists` 新設・`AliasConfig.Delete` シグネチャ変更を 1 セッションで行い、外部評価スクリプトと実ビルド・単体テストで採点した結果です（Gemini-4-hydrogen、各条件 `N=1`）。
+`cli/cli`（Go `1,133` ファイル / `331` パッケージ）に対し、`AliasConfig.Has` 追加・`gh alias exists` 新設・`AliasConfig.Delete` シグネチャ変更を 1 セッションで行い、外部評価スクリプトと実ビルド・単体テストで採点した結果です（実行環境で選択した高速モデル: Gemini-4-hydrogen、各条件 `N=1`）。
 
 | 条件 | 判定 | 壁時計時間 | ターン数 | ツール呼出 | ファイル読込 | 出力トークン |
 |---|---|---:|---:|---:|---:|---:|
 | Skill なし | PASS | 280s | 38 | 50 | 20 | 19,277 |
-| `karpathy-guidelines` (`multica-ai/andrej-karpathy-skills`) | PASS | 279s (-0.4%) | 32 | 50 | 17 | 18,460 |
 | **`speeeeeed-coding`** | **PASS** | **136s (-51.4%)** | **18** | **34** | **12** | **13,669** |
 
-- **速度と慎重さのトレードオフ**: `karpathy-guidelines` は慎重さ重視の設計どおり壁時計短縮は `-0.4%`（出力トークン `-4.2%`）に留まる一方、`speeeeeed-coding` は調査と L5 ゲートの往復をともに圧縮し（`38 -> 18` ターン、`20 -> 12` 読込）、**`karpathy-guidelines` 比でも 51.3% 高速（`136s` 対 `279s`）** に完了しています。
 - **`rg` 対 `git grep` フォールバック**（同一 `cli/cli` タスク、`N=1`）: `rg` 利用時 `178s`（`23` ターン、`rg` 10 回）対 `git grep` フォールバック時 `216s`（`28` ターン、`git grep` 17 回）で、壁時計時間が **-17.6%** 短縮しました。
-- **同条件 4 並列 L5 ゲート最適化検証**（同一 `cli/cli` タスク、`N=1`）: `Auto-Fix-First & Stop-on-Zero` ルールの追加により、同時計測ベースラインの `305s`（`27` ターン、`54` ツール、`21,602` 出力トークン）から **`168s`（`-44.9%`、`19` ターン、`33` ツール、`14,296` 出力トークン）** へ短縮しました。
 
 ## ファイル構成
 
