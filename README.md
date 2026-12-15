@@ -8,6 +8,7 @@
 
 - **Wall-clock bottleneck focus**: Fix only the slowest stage (`L0`–`L5`), default to **Stabilization** on existing codebases, and stop retry loops early with a 4-pattern circuit breaker.
 - **Two execution modes**: **Stabilization** (default: scoped impact + single-pass L5 mechanical gates) and **Exploratory PDCA** (explicit prototyping: minimal slice + parallel spikes + 10s smoke check).
+- **Skip-Red & Parallel Impl/Test**: On locked contracts (non-bug-fix), batch implementation and tests in one turn—or dispatch spec-only Test and Impl subagents in parallel after locking exact constructors/types via 1-shot `rg`—to cut Red-phase round-trips.
 - **Zero external lock-in**: Dependency-free markdown rules — no external code graph or language-specific runtime required.
 
 ## Installation
@@ -45,6 +46,18 @@ Measured on `cli/cli` (`1,133` Go files across `331` packages; single-session mu
 | **`speeeeeed-coding`** | **PASS** | **136s (-51.4%)** | **18** | **34** | **12** | **13,669** |
 
 - **`rg` vs. `git grep` fallback** (same `cli/cli` task, `N=1`): `178s` (`23` turns, `10` `rg` calls) vs `216s` (`28` turns, `17` `git grep` calls) — **-17.6% wall-clock** when `rg` is available.
+
+### Skip-Red & Parallel Impl/Test Benchmark (Small / Medium / Large OSS)
+
+Measured across three OSS repositories (`N=1` per arm, `gemini-4-hydrogen`, verified by independent test runs):
+
+| Scale & Repo | Task | Red-first TDD | Same-Turn Impl+Test (Skip Red) | Contract-Locked Parallel Agents (+L5) |
+|---|---|---:|---:|---:|
+| **Small** `pallets/itsdangerous` (15 `.py`) | `TimestampSigner.is_expired` | 36.99s | 29.50s (-20.2%) | **17.93s (-51.5%)** |
+| **Medium** `spf13/cobra` (36 `.go`) | `Command.DeprecatedCommands` | 40.57s | 26.70s (-34.2%) | **21.14s (-47.9%)** |
+| **Large** `cli/cli` (1,135 `.go`) | `AliasConfig.Has` / `Count` | 46.99s | 42.17s (-10.3%) | **21.29s (-54.7%)** |
+
+- On the same `cli/cli` task, unconstrained **No Skill** (single agent) took `35.00s` and **Old Skill** (single agent) took `33.10s`; locking test constructors and concrete/interface types in `L0` before parallel dispatch avoided integration rework (`~41.6s` unpinned vs `21.29s` pinned).
 
 ## Structure
 

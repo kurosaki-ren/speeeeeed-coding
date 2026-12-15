@@ -17,6 +17,7 @@ Prioritize **wall-clock time and minimal rework** over token savings. Delegate s
 ### L0: Lock Scope & Context
 - **IF** Exploratory PDCA -> lock only 3 items (`verification scope`, `10s smoke check`, `discard criteria`) and start coding.
 - **IF** Stabilization -> clarify only design branches, breaking changes, and done criteria; state assumptions for low-risk details and proceed.
+- **IF** skipping Red-phase TDD or dispatching parallel Impl/Test -> lock the **exact public contract** (file paths, signatures/types, concrete vs interface return types, test constructor/helpers, return/error shapes, edge-case assertions) before L2.
 - **NEVER**: stall on low-risk details, compare multiple plans serially before acting, or drop constraints/changed paths/error lines.
 
 ### L1: Code Investigation
@@ -33,8 +34,11 @@ Prioritize **wall-clock time and minimal rework** over token savings. Delegate s
 ### L2: Implementation
 - **IF** local change -> run autofix/codemod CLI if applicable; else apply minimal diff.
 - **IF** Exploratory PDCA branch and areas are isolated -> run parallel spikes; keep first slice passing the 10s check and discard others.
+- **IF** Stabilization AND spec/contract is locked (not a bug repro) AND small/medium scope -> **write/patch implementation and tests in the same turn** (batch parallel edits; skip Red-phase test run) and verify in one L4/L5 pass.
+- **IF** Stabilization AND contract + file boundaries are locked (verified via 1-shot `rg` for exact test constructors/helpers and concrete vs interface types—never guessed) AND large/critical logic (or heavy test suite) -> **dispatch Impl and Test subagents in parallel** (Test agent sees locked spec/contract only, never implementation; zero shared file edits), then integrate in L5.
+- **IF** bug fix -> keep Red-first (confirm failing repro test before patching) unless root cause is trivial and deterministic.
 - **IF** shared interfaces or implicit contracts -> implement serially in one session (`compat add -> migrate -> remove old` for cross-cutting edits).
-- **NEVER**: run parallel edits on shared boundaries, hand-write automated formatting/bulk renames, or skip root-cause analysis.
+- **NEVER**: run parallel edits on shared boundaries, hand-write automated formatting/bulk renames, mock the unit under test to pass vacuously, or skip root-cause analysis.
 
 ### L3: Build & Prep
 - Keep existing incremental commands and warm caches.
